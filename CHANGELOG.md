@@ -3,6 +3,18 @@
 All notable changes, backdated to the commit that introduced them.
 Dates are commit dates (`git log --format="%ad" --date=short`).
 
+## v0.8.1 — 2026-12-04
+
+- Vercel Web Analytics (`ui/index.html`): added the `window.va` queue + deferred
+  `/_vercel/insights/script.js`; Web Analytics enabled on the Vercel project and
+  live in Production.
+- Web UI styling (`ui/index.html`): themed filter shelf, custom `<select>`
+  chevrons/active states, uniform 3×2 → 2×3 → 1-column grid, formatted facet
+  labels/counts, active-filter badge, and state-aware `Clear filters`.
+- Catalog refresh: WP `4,798` (+106 Dec uploads: MYP5/CS question banks), Xtreme
+  unchanged at `23,594` (2 transient directory skips, no new files), `54,011`
+  cloud records, `65,535` local FTS rows. 66 unit tests green.
+
 ## v0.8.0 — 2026-11-23
 
 - Search relevance & parity (`ib_scrape/search_util.py`): shared text cleaning (`%20` / HTML entity unescaping), IB shorthand & session code expansion (`bio`, `chem`, `phys`, `math`, `cs`, `ms`, `gb`, `qb`, `p1`–`p3`, `m05`–`m29`, `n05`–`n29`), exact matching for short numeric tokens (`1`/`2`/`3` no longer match `2025`), and consistent filter normalizers (`norm_rtype`, `norm_level`, `norm_session`, `norm_year`, `norm_tz`).

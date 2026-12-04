@@ -43,7 +43,7 @@ All responses adhere to the standard JSON envelope: `{status, data, meta}`.
 |---|---|---|---|
 | `/health` | `GET` | — | Liveness check, mode (`cloud` vs `local`), indexed status |
 | `/stats` | `GET` | — | File count, storage bytes, source breakdown, remote catalog count |
-| `/search` | `GET` | `q` (min 2), `kind`, `rtype`, `level`, `session`, `year`, `tz`, `source`, `sort`, `limit`, `offset` | Ranked full-text search across 53,900+ resources (`meta.total` included) |
+| `/search` | `GET` | `q` (min 2), `kind`, `rtype`, `level`, `session`, `year`, `tz`, `source`, `sort`, `limit`, `offset` | Ranked full-text search across 54,000+ resources (`meta.total` included) |
 | `/facets` | `GET` | `q`, `kind`, `rtype`, `level`, `session`, `year`, `tz`, `source` | Filter-aware aggregation counts for `rtype`, `level`, `sess`, `yr`, `tz`, `kind`, `source` |
 | `/resources/{sha}` | `GET` | — | Metadata record for a specific resource SHA-256 |
 | `/download/{sha}` | `GET` | — | HTTP 307 redirect to source file (cloud mode) or binary stream (local) |

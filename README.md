@@ -1,6 +1,6 @@
 # ib-resource-scraping
 
-One searchable index of **53,900+ IB resources** across the web — past papers, markschemes, grade boundaries, question banks, textbooks, and notes — instead of a dozen disconnected mirrors.
+One searchable index of **54,000+ IB resources** across the web — past papers, markschemes, grade boundaries, question banks, textbooks, and notes — instead of a dozen disconnected mirrors.
 
 Hosted live index: **[https://ib-scrape.sidevv.xyz](https://ib-scrape.sidevv.xyz)**  
 Web interface: **[https://ib-scrape.sidevv.xyz/](https://ib-scrape.sidevv.xyz/)**
