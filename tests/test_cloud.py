@@ -135,6 +135,68 @@ def test_cloud_synthetic_index_filters_and_ts(tmp_path, monkeypatch):
         cloud.clear_cache()
 
 
+def test_cloud_synthetic_programme_filter(tmp_path, monkeypatch):
+    import json
+    mdir = tmp_path / "manifests"
+    mdir.mkdir()
+    (mdir / "index.json").write_text(json.dumps([
+        {
+            "sha256": "a" * 64,
+            "filename": "Biology_HL_markscheme.pdf",
+            "url": "https://x/bio-hl.pdf",
+            "source": "ibdocs",
+            "subject": "Biology",
+            "fetched_at": "2026-01-01T00:00:00Z",
+        },
+        {
+            "sha256": "b" * 64,
+            "filename": "Biology_MYP_notes.pdf",
+            "url": "https://x/bio-myp.pdf",
+            "source": "ibdocs",
+            "subject": "Biology",
+            "fetched_at": "2026-01-01T00:00:00Z",
+        },
+        {
+            "sha256": "c" * 64,
+            "filename": "Biology_SL_paper.pdf",
+            "url": "https://x/bio-sl.pdf",
+            "source": "ibdocs",
+            "subject": "Biology",
+            "fetched_at": "2026-01-01T00:00:00Z",
+        },
+    ]))
+    (mdir / "mirrors.json").write_text(json.dumps({"mirrors": []}))
+
+    monkeypatch.setattr(cloud, "MDIR", mdir)
+    cloud.clear_cache()
+    try:
+        myp = cloud.search("biology", programme="myp")
+        assert myp and all(h["level"] == "MYP" for h in myp)
+
+        dp = cloud.search("biology", programme="dp")
+        assert dp and any(h["level"] == "HL" for h in dp)
+        assert all(h["level"] in ("HL", "SL", "DP", "TOK", "EE", "CORE") for h in dp)
+
+        # Alias + case-insensitivity; unknown value ignores filter
+        assert {h["level"] for h in cloud.search("biology", programme="DIPLOMA")} == {"HL", "SL"}
+        assert len(cloud.search("biology", programme="bogus")) == 3
+
+        # ANDs with level=
+        assert [h["level"] for h in cloud.search("biology", programme="dp", level="hl")] == ["HL"]
+        assert cloud.search("biology", programme="myp", level="hl") == []
+
+        f = cloud.facets()
+        assert "programme" in f
+        counts = {o["value"]: o["count"] for o in f["programme"]}
+        assert counts == {"dp": 2, "myp": 1}
+        assert f["programme"][0]["count"] >= f["programme"][-1]["count"]
+
+        fm = cloud.facets(programme="myp")
+        assert fm["programme"] == [{"value": "myp", "count": 1}]
+    finally:
+        cloud.clear_cache()
+
+
 def test_cloud_download_redirects(monkeypatch):
     import json
     c = _cloud_client(monkeypatch)

@@ -66,10 +66,12 @@ def _http_get(path: str, params: dict | None = None):
 
 def _sqlite_where(q: str = "", kind: str = "", rtype: str = "", level: str = "",
                   year: str = "", session: str = "", tz: str = "",
-                  source: str = "", *, require_q: bool = False) -> tuple[str, list]:
+                  source: str = "", programme: str = "",
+                  *, require_q: bool = False) -> tuple[str, list]:
     """Build parameterized SQLite FTS WHERE clause + args matching api/main.py."""
     from ib_scrape.search_util import (
         fts_query, norm_level, norm_rtype, norm_session, norm_tz, norm_year,
+        programme_levels,
     )
 
     cond: list[str] = []
@@ -88,6 +90,10 @@ def _sqlite_where(q: str = "", kind: str = "", rtype: str = "", level: str = "",
     if lv:
         cond.append("UPPER(level)=?")
         args.append(lv)
+    prog_levels = programme_levels(programme)
+    if prog_levels:
+        cond.append(f"UPPER(level) IN ({','.join('?' * len(prog_levels))})")
+        args.extend(prog_levels)
     sess = norm_session(session)
     if sess:
         cond.append("LOWER(sess) LIKE ?")
@@ -109,19 +115,21 @@ def _sqlite_where(q: str = "", kind: str = "", rtype: str = "", level: str = "",
 
 def search(q: str, kind: str = "", limit: int = 20, rtype: str = "",
            level: str = "", year: str = "", session: str = "",
-           tz: str = "", source: str = "") -> list:
-    """Full-text search. kind: file|remote|link|all(empty). Supports facet filters."""
+           tz: str = "", source: str = "", programme: str = "") -> list:
+    """Full-text search. kind: file|remote|link|all(empty). Supports facet filters.
+    programme: dp|myp|pyp (diploma alias for dp); ANDs with level."""
     if _remote_base():
         res = _http_get("/search", {
             "q": q, "kind": kind, "limit": limit,
             "rtype": rtype, "level": level, "year": year, "session": session,
-            "tz": tz, "source": source,
+            "tz": tz, "source": source, "programme": programme,
         })
         return res if isinstance(res, list) else []
     from ib_scrape.search_util import FTS_BM25_SQL
     con = _db()
     where, args = _sqlite_where(
-        q, kind, rtype, level, year, session, tz, source, require_q=True
+        q, kind, rtype, level, year, session, tz, source, programme=programme,
+        require_q=True
     )
     sql = ("SELECT kind,title,url,source,subject,ts,rtype,level,sess,yr,tz"
            f" FROM fts WHERE {where} ORDER BY {FTS_BM25_SQL} LIMIT ?")
@@ -189,16 +197,18 @@ def links(q: str = "", platform: str = "", limit: int = 20) -> list:
 
 def facets(q: str = "", kind: str = "", rtype: str = "", level: str = "",
            year: str = "", session: str = "", tz: str = "",
-           source: str = "") -> dict:
-    """Breakdown by resource type, level, session, timezone, year, kind, and source."""
+           source: str = "", programme: str = "") -> dict:
+    """Breakdown by resource type, level, programme, session, timezone, year, kind, and source."""
     if _remote_base():
         res = _http_get("/facets", {
             "q": q, "kind": kind, "rtype": rtype, "level": level,
             "year": year, "session": session, "tz": tz, "source": source,
+            "programme": programme,
         })
         return res if isinstance(res, dict) else {}
     con = _db()
-    where, args = _sqlite_where(q, kind, rtype, level, year, session, tz, source)
+    where, args = _sqlite_where(q, kind, rtype, level, year, session, tz, source,
+                                programme=programme)
     out = {}
     try:
         for col in ("rtype", "level", "sess", "yr", "tz", "kind", "source"):
@@ -209,6 +219,15 @@ def facets(q: str = "", kind: str = "", rtype: str = "", level: str = "",
         return {}
     finally:
         con.close()
+    from ib_scrape.search_util import programme_for_level
+    prog_counts: dict[str, int] = {}
+    for o in out.get("level", []):
+        prog = programme_for_level(o.get("value", ""))
+        if prog:
+            prog_counts[prog] = prog_counts.get(prog, 0) + int(o.get("count", 0))
+    out["programme"] = [{"value": v, "count": n}
+                         for v, n in sorted(prog_counts.items(),
+                                            key=lambda x: (-x[1], x[0]))]
     return out
 
 

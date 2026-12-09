@@ -202,3 +202,33 @@ All 8 `git.pirateib.sh/pirateIB/*` repos clone cleanly over HTTPS with `--depth 
 - Verdict: keep UC+cffi chain for CF hosts. Scrapling reserved for:
   Fetcher impersonation alt, `capture_xhr` API discovery (revisionhub/inkstall),
   spiders for open-host bulk crawls. Trial-only dep, not in requirements.
+
+## 20. Index refresh + N26 check (2026-12-09)
+
+- Refresh: tfm_ROOT 19601→21603, dufs_ROOT (now dl.pirateib.sh, was
+  sufferingrepo.me) 502→10597, dufs_IB_BOOKS 1282→1283, wp_media 4798→4828;
+  ibnotes/xtreme re-crawled identical; mirrors API `ibresources.cc` down
+  (connection reset, direct + YAP proxy) — old `mirrors.json` kept.
+  `seleniumbase`+`curl_cffi` trial deps installed via `python -m pip`
+  (uv venv has no `pip` binary until ensurepip). UC harvest OK for
+  repo/dl.pirateib.sh (29–41 s). Cloud loader now dedups remote rows by URL
+  (dufs ROOT ⊃ IB BOOKS; 477 dup URLs pre-dedup). Local FTS rows: 65,689.
+- **N26 not released anywhere checked**: ibdocs `november-2026` +
+  `more-papers-n26` 404, xtreme no November 2026 folder, pirateIB hub still
+  M26 pack. Only hits: 2026 November examination schedules. Watch slugs
+  already in `ibdocs.crawl_all` / xtreme crawl — no code change needed.
+- New sites surveyed, none added: PapersDaddy (CF, same corpus renamed,
+  PDF viewer-gated; pre-created empty 2026-november pages — best N26 watch),
+  MarkScheme (Vercel 429, thin dup + sign-in), PastPaperPrep (frontend over
+  ibdocs.re URLs), RevisionVault (empty), doxxib (dead dup).
+- Techniques re-survey: keep UC→curl_cffi replay (pin impersonate profile
+  to harvested UA major when changing it); fallbacks = SeleniumBase CDP
+  mode, zendriver harvest-only. FlareSolverr/Camoufox skip. Safari +
+  AppleScript = last-resort recon only (cannot read HttpOnly cf_clearance;
+  in-page fetch pattern).
+- arrib.cc / dynamicrepo.sbs: unreachable direct (RST) pre-VPN. With VPN on
+  (2026-12-09 later): both reachable (CF 403). DynamicRepo UC harvest OK,
+  IB BOOKS refreshed 184→1,283. Arrib UC harvest still fails on challenge,
+  but Safari/AppleScript passes CF (~40 s) and in-page `?json` fetch works;
+  2026 folders = M26 donated + May only (no N26). Arrib manifests kept old
+  (same tree as dl.pirateib.sh, refreshed); full Safari-BFS crawl not run.

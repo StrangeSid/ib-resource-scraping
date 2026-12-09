@@ -33,7 +33,7 @@ def use_cloud() -> bool:
     return not (STORE / "index.sqlite").exists()
 
 
-app = FastAPI(title="ib-resources", version="0.8.0")
+app = FastAPI(title="ib-resources", version="0.9.0")
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -100,10 +100,12 @@ def recent(limit: int = 20):
 
 def _sqlite_where(q: str = "", kind: str = "", rtype: str = "", level: str = "",
                   session: str = "", year: str = "", tz: str = "",
-                  source: str = "", *, require_q: bool = False) -> tuple[str, list]:
+                  source: str = "", programme: str = "",
+                  *, require_q: bool = False) -> tuple[str, list]:
     """Build parameterized SQLite FTS WHERE clause + args from search/facet filters."""
     from ib_scrape.search_util import (
         fts_query, norm_level, norm_rtype, norm_session, norm_tz, norm_year,
+        programme_levels,
     )
 
     cond: list[str] = []
@@ -122,6 +124,10 @@ def _sqlite_where(q: str = "", kind: str = "", rtype: str = "", level: str = "",
     if lv:
         cond.append("UPPER(level)=?")
         args.append(lv)
+    prog_levels = programme_levels(programme)
+    if prog_levels:
+        cond.append(f"UPPER(level) IN ({','.join('?' * len(prog_levels))})")
+        args.extend(prog_levels)
     sess = norm_session(session)
     if sess:
         cond.append("LOWER(sess) LIKE ?")
@@ -146,12 +152,13 @@ def search(q: str = Query(..., min_length=2),
            kind: str = Query("", pattern="^(file|remote|link|)$"),
            sort: str = Query("rank", pattern="^(rank|recent)$"),
            rtype: str = "", level: str = "", session: str = "", year: str = "",
-           tz: str = "", source: str = "",
+           tz: str = "", source: str = "", programme: str = "",
            limit: int = 20, offset: int = 0):
     if use_cloud():
         from api import cloud as _cloud
         rows, total = _cloud.search_with_total(
-            q, kind, rtype, level, session, year, tz, source, sort, limit, offset
+            q, kind, rtype, level, session, year, tz, source, sort, limit, offset,
+            programme=programme,
         )
         return ok(rows, query=q, kind=kind or "all", sort=sort,
                   limit=limit, offset=offset, count=len(rows), total=total,
@@ -160,7 +167,8 @@ def search(q: str = Query(..., min_length=2),
     con = db()
     order = FTS_BM25_SQL if sort == "rank" else f"ts DESC, {FTS_BM25_SQL}"
     where, args = _sqlite_where(
-        q, kind, rtype, level, session, year, tz, source, require_q=True
+        q, kind, rtype, level, session, year, tz, source, programme=programme,
+        require_q=True
     )
     sql = ("SELECT kind,title,url,source,subject,extra,ts,rtype,level,sess,yr,tz,"
            f" rank FROM fts WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?")
@@ -180,16 +188,18 @@ def search(q: str = Query(..., min_length=2),
 def facets(q: str = Query("", max_length=200),
            kind: str = Query("", pattern="^(file|remote|link|)$"),
            rtype: str = "", level: str = "", session: str = "", year: str = "",
-           tz: str = "", source: str = ""):
+           tz: str = "", source: str = "", programme: str = ""):
     if use_cloud():
         from api import cloud as _cloud
         return ok(
-            _cloud.facets(q, kind, rtype, level, session, year, tz, source),
+            _cloud.facets(q, kind, rtype, level, session, year, tz, source,
+                          programme=programme),
             query=q, kind=kind or "all", mode="cloud",
         )
     con = db()
-    where, args = _sqlite_where(q, kind, rtype, level, session, year, tz, source)
-    out = {}
+    where, args = _sqlite_where(q, kind, rtype, level, session, year, tz, source,
+                                programme=programme)
+    out: dict = {}
     try:
         for col in ("rtype", "level", "sess", "yr", "tz", "kind", "source"):
             out[col] = [{"value": v or "—", "count": n} for v, n in con.execute(
@@ -199,6 +209,15 @@ def facets(q: str = Query("", max_length=200),
         pass
     finally:
         con.close()
+    from ib_scrape.search_util import programme_for_level
+    prog_counts: dict[str, int] = {}
+    for o in out.get("level", []):
+        prog = programme_for_level(o.get("value", ""))
+        if prog:
+            prog_counts[prog] = prog_counts.get(prog, 0) + int(o.get("count", 0))
+    out["programme"] = [{"value": v, "count": n}
+                         for v, n in sorted(prog_counts.items(),
+                                            key=lambda x: (-x[1], x[0]))]
     return ok(out, query=q, kind=kind or "all")
 
 

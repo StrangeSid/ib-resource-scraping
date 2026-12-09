@@ -3,6 +3,18 @@
 All notable changes, backdated to the commit that introduced them.
 Dates are commit dates (`git log --format="%ad" --date=short`).
 
+## v0.9.0 — 2026-12-09
+
+- Programme filter (`programme=dp|myp|pyp`, alias `diploma`) on `/search` +
+  `/facets` (cloud, local, MCP) and a Programme dropdown in the web UI.
+  `dp` matches HL/SL/DP/TOK/EE/CORE levels; `myp`/`pyp` literal levels.
+- Catalog refresh: tfm_ROOT `21,603`, dufs_ROOT (dl.pirateib.sh) `10,597`,
+  dufs_dynamic_BOOKS `1,283`, wp_media `4,828`, mirrors API back (7 online);
+  `66,791` cloud records, `66,788` local FTS rows
+  (65,535 before). Cloud loader dedups remote rows by URL. N26 papers not
+  yet released anywhere checked (schedules only); see FINDINGS §20.
+- 69 unit tests green.
+
 ## v0.8.1 — 2026-12-04
 
 - Vercel Web Analytics (`ui/index.html`): added the `window.va` queue + deferred

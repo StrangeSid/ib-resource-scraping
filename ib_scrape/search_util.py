@@ -36,6 +36,20 @@ for _y in range(5, 30):
     SYNONYMS[f"m{_yr}"] = (("may", _yr),)
     SYNONYMS[f"n{_yr}"] = (("november", _yr),)
 
+PROGRAMMES: dict[str, tuple[str, ...]] = {
+    "dp": ("HL", "SL", "DP", "TOK", "EE", "CORE"),
+    "myp": ("MYP",),
+    "pyp": ("PYP",),
+}
+
+_PROGRAMME_ALIASES = {
+    "diploma": "dp",
+}
+
+LEVEL_TO_PROGRAMME: dict[str, str] = {
+    lvl: prog for prog, lvls in PROGRAMMES.items() for lvl in lvls
+}
+
 RTYPE_ALIASES = {
     "boundaries": "boundary",
     "markschemes": "markscheme",
@@ -86,6 +100,23 @@ def norm_rtype(v: str) -> str:
 def norm_level(v: str) -> str:
     """Normalize level filter value to uppercase."""
     return (v or "").strip().upper()
+
+
+def norm_programme(v: str) -> str:
+    """Normalize programme filter to canonical 'dp'|'myp'|'pyp', else '' (ignore)."""
+    s = (v or "").strip().lower()
+    s = _PROGRAMME_ALIASES.get(s, s)
+    return s if s in PROGRAMMES else ""
+
+
+def programme_levels(v: str) -> tuple[str, ...]:
+    """Levels belonging to a programme filter (empty tuple if unknown/empty)."""
+    return PROGRAMMES.get(norm_programme(v), ())
+
+
+def programme_for_level(v: str) -> str:
+    """Canonical programme ('dp'|'myp'|'pyp') for a level value, else ''."""
+    return LEVEL_TO_PROGRAMME.get((v or "").strip().upper(), "")
 
 
 def norm_session(v: str) -> str:

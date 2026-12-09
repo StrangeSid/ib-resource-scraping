@@ -27,6 +27,7 @@ Resource kinds: `remote` (cataloged upstream), `file` (indexed blob), `link` (cu
 Available facets / filters:
 - `rtype`: `paper`, `markscheme`, `textbook`, `notes`, `syllabus`, `boundary` (`boundaries`), `specimen`, `exemplar`, `report`, `questionbank`, `audio`, `predicted`
 - `level`: case-insensitive (`HL`, `SL`, `MYP`, `PYP`, `DP`, `CORE`, `TOK`, `EE`)
+- `programme`: case-insensitive `dp` (alias `diploma`; levels `HL`/`SL`/`DP`/`TOK`/`EE`/`CORE`), `myp`, `pyp`; unknown ignored, ANDs with `level`
 - `session`: `may`, `nov` / `november`
 - `year`: e.g. `2025`, `2024`, `2018`
 - `tz`: `TZ0`–`TZ3`, `TZA`, `TZB` (`1` → `TZ1`, `a` → `TZA`)
@@ -41,8 +42,8 @@ IB_API_BASE=https://ib-scrape.sidevv.xyz python mcp_server.py
 ```
 
 Tools exposed:
-- `search(q, kind="", limit=20, rtype="", level="", year="", session="", tz="", source="")`
-- `facets(q="", kind="", rtype="", level="", year="", session="", tz="", source="")`
+- `search(q, kind="", limit=20, rtype="", level="", year="", session="", tz="", source="", programme="")`
+- `facets(q="", kind="", rtype="", level="", year="", session="", tz="", source="", programme="")`
 - `resource(sha256)`
 - `download_url(sha256)`
 - `stats()`

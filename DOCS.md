@@ -43,8 +43,8 @@ All responses adhere to the standard JSON envelope: `{status, data, meta}`.
 |---|---|---|---|
 | `/health` | `GET` | — | Liveness check, mode (`cloud` vs `local`), indexed status |
 | `/stats` | `GET` | — | File count, storage bytes, source breakdown, remote catalog count |
-| `/search` | `GET` | `q` (min 2), `kind`, `rtype`, `level`, `session`, `year`, `tz`, `source`, `sort`, `limit`, `offset` | Ranked full-text search across 54,000+ resources (`meta.total` included) |
-| `/facets` | `GET` | `q`, `kind`, `rtype`, `level`, `session`, `year`, `tz`, `source` | Filter-aware aggregation counts for `rtype`, `level`, `sess`, `yr`, `tz`, `kind`, `source` |
+| `/search` | `GET` | `q` (min 2), `kind`, `rtype`, `level`, `programme`, `session`, `year`, `tz`, `source`, `sort`, `limit`, `offset` | Ranked full-text search across 66,000+ resources (`meta.total` included) |
+| `/facets` | `GET` | `q`, `kind`, `rtype`, `level`, `programme`, `session`, `year`, `tz`, `source` | Filter-aware aggregation counts for `rtype`, `level`, `programme`, `sess`, `yr`, `tz`, `kind`, `source` |
 | `/resources/{sha}` | `GET` | — | Metadata record for a specific resource SHA-256 |
 | `/download/{sha}` | `GET` | — | HTTP 307 redirect to source file (cloud mode) or binary stream (local) |
 | `/mirrors` | `GET` | `refresh=true` | Status and uptime metrics across mirror hosts |
@@ -55,6 +55,7 @@ All responses adhere to the standard JSON envelope: `{status, data, meta}`.
 - `kind`: `remote` (upstream file), `file` (indexed blob), `link` (external repository/drive)
 - `rtype`: `paper`, `markscheme`, `textbook`, `notes`, `syllabus`, `boundary` (`boundaries` alias supported), `specimen`, `exemplar`, `report`, `questionbank`, `audio`, `predicted`
 - `level`: case-insensitive (`HL`, `SL`, `MYP`, `PYP`, `DP`, `CORE`, `TOK`, `EE`)
+- `programme`: case-insensitive `dp` (alias `diploma`; levels `HL`/`SL`/`DP`/`TOK`/`EE`/`CORE`), `myp` (level `MYP`), `pyp` (level `PYP`); unknown values ignored. ANDs with `level` if both given.
 - `session`: `may`, `nov` / `november`, or full e.g. `May 2024`
 - `year`: exact 4-digit year e.g. `2025`
 - `tz`: `TZ0`, `TZ1`, `TZ2`, `TZ3`, `TZA`, `TZB` (shorthand `1` → `TZ1`, `a` → `TZA`)
@@ -71,8 +72,8 @@ Stdio transport for Claude Desktop, Cursor, OpenCode, and Windsurf.
 - **Configuration Override:** Set `IB_API_BASE` in the environment to point MCP to any custom instance.
 
 Exposed Tools:
-1. `search(q, kind, limit, rtype, level, year, session, tz, source)`: Multi-facet full-text search (both remote API and local SQLite).
-2. `facets(q, kind, rtype, level, year, session, tz, source)`: Filter-aware counts across types, levels, sessions, years, timezones, and sources.
+1. `search(q, kind, limit, rtype, level, year, session, tz, source, programme)`: Multi-facet full-text search (both remote API and local SQLite).
+2. `facets(q, kind, rtype, level, year, session, tz, source, programme)`: Filter-aware counts across types, levels, programmes, sessions, years, timezones, and sources.
 3. `resource(sha256)`: Retrieve metadata for a resource.
 4. `download_url(sha256)`: Get the download/redirect URL for retrieving files.
 5. `stats()`: Catalog size and source counts.
@@ -106,7 +107,7 @@ For scraping protected mirrors directly (`scripts/gather.py`):
 
 ## 7. Testing standards
 
-- Run test suite: `pytest tests/ -q` (66 passing tests).
+- Run test suite: `pytest tests/ -q` (69 passing tests).
 - Mock all HTTP interactions (`unittest.mock.patch` / `MagicMock`).
 - No live network calls allowed in unit tests.
 - tmp directories used for filesystem isolation.

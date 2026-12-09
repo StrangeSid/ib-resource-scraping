@@ -129,6 +129,42 @@ def test_search_filters_and_facets(client):
     assert "yr" in fall and "level" in fall and "source" in fall
 
 
+def test_search_programme_filter_and_facets(client):
+    import sqlite3
+    import api.main as M2
+    db = sqlite3.connect(M2.STORE / "index.sqlite")
+    db.execute("INSERT INTO remote_files VALUES (?,?,?,?,?,?,?,?,?)",
+               ("http://x/bio-hl-ms", "ibdocs", "Biology HL markscheme", "", "2024",
+                "may-2024", "", "2026-01-01", ""))
+    db.execute("INSERT INTO remote_files VALUES (?,?,?,?,?,?,?,?,?)",
+               ("http://x/bio-sl-ms", "ibdocs", "Biology SL markscheme", "", "2024",
+                "may-2024", "", "2026-01-01", ""))
+    db.execute("INSERT INTO remote_files VALUES (?,?,?,?,?,?,?,?,?)",
+               ("http://x/bio-myp-ms", "ibdocs", "Biology MYP markscheme", "", "2024",
+                "may-2024", "", "2026-01-01", ""))
+    db.commit()
+    from ib_scrape import index_fts
+    index_fts.build(M2.STORE, M2.MDIR)
+
+    myp = client.get("/search", params={"q": "biology", "programme": "myp"}).json()["data"]
+    assert myp and all(h["level"] == "MYP" for h in myp)
+
+    dp = client.get("/search", params={"q": "biology", "programme": "dp"}).json()["data"]
+    assert dp and any(h["level"] == "HL" for h in dp)
+    assert all(h["level"] in ("HL", "SL", "DP", "TOK", "EE", "CORE") for h in dp)
+
+    assert len(client.get("/search", params={"q": "biology", "programme": "DIPLOMA"}).json()["data"]) == 2
+    assert len(client.get("/search", params={"q": "biology", "programme": "bogus"}).json()["data"]) == 3
+
+    hl = client.get("/search", params={"q": "biology", "programme": "dp", "level": "hl"}).json()["data"]
+    assert len(hl) == 1 and hl[0]["level"] == "HL"
+
+    f = client.get("/facets", params={"q": "biology"}).json()["data"]
+    assert "programme" in f
+    counts = {o["value"]: o["count"] for o in f["programme"]}
+    assert counts == {"dp": 2, "myp": 1}
+
+
 def test_ui_served():
     from fastapi.testclient import TestClient as TC
     import api.main as M2

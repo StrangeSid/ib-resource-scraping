@@ -374,6 +374,7 @@
     </div>
     <div class="filters-grid">
       <label class="filter-field"><span class="filter-label">Type</span><select id="f_rtype" aria-label="Resource type"></select></label>
+      <label class="filter-field"><span class="filter-label">Programme</span><select id="f_programme" aria-label="Programme"></select></label>
       <label class="filter-field"><span class="filter-label">Level</span><select id="f_level" aria-label="Level"></select></label>
       <label class="filter-field"><span class="filter-label">Session</span><select id="f_sess" aria-label="Session"></select></label>
       <label class="filter-field"><span class="filter-label">Year</span><select id="f_yr" aria-label="Year"></select></label>
@@ -394,6 +395,7 @@ const LIMIT = 30;
 const IDLE_MSG = "Type two or more characters to search the index.";
 const FILTERS = [
   ["f_rtype", "rtype", "rtype"],
+  ["f_programme", "programme", "programme"],
   ["f_level", "level", "level"],
   ["f_sess", "session", "sess"],
   ["f_yr", "year", "yr"],
@@ -494,6 +496,10 @@ function syncUrl(offset = 0) {
 function formatFacetLabel(key, raw) {
   const val = decodeDisplay(raw);
   if (!val) return "";
+  if (key === "programme") {
+    const prog = { dp: "DP", myp: "MYP", pyp: "PYP" };
+    return prog[val.toLowerCase()] || val;
+  }
   if (key === "rtype") {
     if (val === "questionbank") return "Question bank";
     return val.charAt(0).toUpperCase() + val.slice(1);

@@ -19,10 +19,13 @@ from ib_scrape.search_util import (
     expand_terms,
     is_prefix_token,
     norm_level,
+    norm_programme,
     norm_rtype,
     norm_session,
     norm_tz,
     norm_year,
+    programme_for_level,
+    programme_levels,
     tokenize,
 )
 
@@ -86,7 +89,8 @@ def records():
             "yr": c["year"], "tz": c["tz"],
         })
 
-    # remote catalogs -> kind=remote
+    # remote catalogs -> kind=remote (dedup by url, e.g. dufs ROOT ⊃ IB BOOKS)
+    seen_remote_urls: set[str] = set()
     for name in sorted(p.name for p in MDIR.glob("*.json")):
         if name in ("index.json", "mirrors.json", "ibnotes_links.json"):
             continue
@@ -94,8 +98,9 @@ def records():
             continue
         for r in _load_json(name):
             url = r.get("url", "")
-            if not url:
+            if not url or url in seen_remote_urls:
                 continue
+            seen_remote_urls.add(url)
             title = clean_text(r.get("name", "") or url)
             raw_subj = " ".join(
                 str(r.get(k, "")) for k in ("year", "session", "parent", "dirpath")
@@ -273,13 +278,15 @@ def _all_in_field(alt: tuple[str, ...], field_map: dict[str, int]) -> bool:
 
 def _matches_filters(
     r: dict, kind: str, rtype: str, level: str,
-    session: str, year: str, tz: str, source: str,
+    session: str, year: str, tz: str, source: str, programme: str = "",
 ) -> bool:
     if kind and r["kind"] != kind:
         return False
     if rtype and r["rtype"] != rtype:
         return False
     if level and r["level"].upper() != level:
+        return False
+    if programme and r["level"].upper() not in programme_levels(programme):
         return False
     if session and session not in r["sess"].lower():
         return False
@@ -295,7 +302,7 @@ def _matches_filters(
 
 
 def _filtered(q="", kind="", rtype="", level="", session="", year="",
-              tz="", source=""):
+              tz="", source="", programme=""):
     rows = records()
     k = kind.strip().lower()
     rt = norm_rtype(rtype)
@@ -304,12 +311,13 @@ def _filtered(q="", kind="", rtype="", level="", session="", year="",
     yr = norm_year(year)
     tz_norm = norm_tz(tz)
     src = source.strip().lower()
-    has_filters = any((k, rt, lv, sess, yr, tz_norm, src))
+    prog = norm_programme(programme)
+    has_filters = any((k, rt, lv, sess, yr, tz_norm, src, prog))
 
     if not q.strip():
         if not has_filters:
             return list(rows)
-        return [r for r in rows if _matches_filters(r, k, rt, lv, sess, yr, tz_norm, src)]
+        return [r for r in rows if _matches_filters(r, k, rt, lv, sess, yr, tz_norm, src, prog)]
 
     groups = expand_terms(q)
     if not groups:
@@ -363,7 +371,7 @@ def _filtered(q="", kind="", rtype="", level="", session="", year="",
     scored: list[tuple[float, str, int]] = []
     for idx in cand:
         r = rows[idx]
-        if has_filters and not _matches_filters(r, k, rt, lv, sess, yr, tz_norm, src):
+        if has_filters and not _matches_filters(r, k, rt, lv, sess, yr, tz_norm, src, prog):
             continue
         total = 0.0
         for alts in groups:
@@ -396,9 +404,11 @@ def _public(r):
 
 
 def search_with_total(q, kind="", rtype="", level="", session="", year="",
-                      tz="", source="", sort="rank", limit=20, offset=0) -> tuple[list[dict], int]:
+                      tz="", source="", sort="rank", limit=20, offset=0,
+                      programme="") -> tuple[list[dict], int]:
     """Search cloud catalog and return (page_rows, total_matches)."""
-    rows = _filtered(q, kind, rtype, level, session, year, tz, source)
+    rows = _filtered(q, kind, rtype, level, session, year, tz, source,
+                     programme=programme)
     if sort == "recent":
         rows = sorted(rows, key=lambda r: r["ts"], reverse=True)
     total = len(rows)
@@ -407,15 +417,17 @@ def search_with_total(q, kind="", rtype="", level="", session="", year="",
 
 
 def search(q, kind="", rtype="", level="", session="", year="",
-           tz="", source="", sort="rank", limit=20, offset=0):
+           tz="", source="", sort="rank", limit=20, offset=0, programme=""):
     return search_with_total(
-        q, kind, rtype, level, session, year, tz, source, sort, limit, offset
+        q, kind, rtype, level, session, year, tz, source, sort, limit, offset,
+        programme=programme,
     )[0]
 
 
 def facets(q="", kind="", rtype="", level="", session="", year="",
-           tz="", source=""):
-    rows = _filtered(q, kind, rtype, level, session, year, tz, source)
+           tz="", source="", programme=""):
+    rows = _filtered(q, kind, rtype, level, session, year, tz, source,
+                     programme=programme)
     out = {}
     for col in ("rtype", "level", "sess", "yr", "tz", "kind", "source"):
         counts = {}
@@ -425,6 +437,14 @@ def facets(q="", kind="", rtype="", level="", session="", year="",
                 counts[v] = counts.get(v, 0) + 1
         out[col] = [{"value": v, "count": n}
                     for v, n in sorted(counts.items(), key=lambda x: -x[1])[:25]]
+    prog_counts: dict[str, int] = {}
+    for r in rows:
+        prog = programme_for_level(r["level"])
+        if prog:
+            prog_counts[prog] = prog_counts.get(prog, 0) + 1
+    out["programme"] = [{"value": v, "count": n}
+                         for v, n in sorted(prog_counts.items(),
+                                            key=lambda x: (-x[1], x[0]))]
     return out
 
 
